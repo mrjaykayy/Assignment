@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>✨📚 Law Assignment Tracker 📚✨</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Fredoka+One&display=swap');
+
+body{
+    margin:0; font-family:'Fredoka One',cursive; transition:0.5s;
+    overflow-x:hidden;
+}
+header{
+    text-align:center; padding:20px; color:white; font-size:2.2em;
+    text-shadow:1px 1px 2px #000;
+}
+nav{
+    display:flex; justify-content:center; gap:10px; flex-wrap:wrap; margin-bottom:15px;
+}
+nav button{
+    padding:12px 18px; border-radius:12px; border:none;
+    font-weight:bold; cursor:pointer; transition:all 0.3s ease;
+}
+.container{
+    max-width:950px; margin:auto; padding:20px;
+    background:rgba(255,255,255,0.1); border-radius:15px; backdrop-filter:blur(10px);
+    box-shadow:0 10px 20px rgba(0,0,0,0.3); position:relative; min-height:650px; overflow:hidden;
+}
+h2{color:#f3f0ff; text-align:center; margin-top:0; font-size:1.8em; text-shadow:1px 1px 3px #000;}
+input,textarea,select,button.add{
+    padding:8px; margin:5px 0; border-radius:10px; border:none; font-size:1em;
+}
+textarea{width:100%; resize:vertical; white-space: pre-wrap; word-wrap: break-word;}
+button.add { cursor:pointer; transition:0.3s;}
+button.add:hover { transform:scale(1.05);}
+label{display:block; margin-top:10px; font-weight:bold; color:#fff;}
+table { width:100%; border-collapse:collapse; margin-top:20px;}
+th,td { padding:10px; text-align:left; border-bottom:1px solid rgba(255,255,255,0.3); color:#fff; word-wrap:break-word;}
+th { background:rgba(0,0,0,0.3);}
+tr.completed { background:rgba(144,238,144,0.5);}
+tr.pending { background:rgba(255,165,0,0.3);}
+tr.late { background:rgba(255,99,71,0.5);}
+tr.urgent { background: #ff0000; box-shadow:0 0 10px 2px #ff3333; animation:pulse 1s infinite;}
+@keyframes pulse {0%{box-shadow:0 0 5px 2px #ff6666;}50%{box-shadow:0 0 15px 5px #ff0000;}100%{box-shadow:0 0 5px 2px #ff6666;}}
+.confetti {
+    position:fixed; width:10px; height:10px; top:0; pointer-events:none; animation:fall 1s linear forwards; opacity:0.9; z-index:9999; border-radius:50%;
+}
+@keyframes fall {0% {transform:translateY(0) rotate(0deg);}100% {transform:translateY(500px) rotate(720deg); opacity:0;}}
+.doodle {
+    position:absolute; width:50px; height:50px; opacity:0.7; animation:float 6s infinite linear;
+}
+@keyframes float {0% {transform:translateY(0) rotate(0deg);}50% {transform:translateY(-20px) rotate(180deg);}100% {transform:translateY(0) rotate(360deg);}}
+</style>
+</head>
+<body>
+
+<header>✨📚 Law Assignment Tracker 📚✨</header>
+
+<nav>
+    <button onclick="showSubject('Constitutional Law')">Constitutional Law</button>
+    <button onclick="showSubject('General Law')">General Law</button>
+    <button onclick="showSubject('Procedural Law')">Procedural Law</button>
+    <button onclick="showSubject('Social Studies')">Social Studies</button>
+    <button onclick="showSubject('English')">English</button>
+    <button onclick="showSubject('Nepali')">Nepali</button>
+</nav>
+
+<div class="container" id="subjectContainer">
+    <h2 id="subjectTitle">Select a Subject</h2>
+
+    <div id="entryForm">
+        <label>Assignment Name ✏️</label>
+        <input type="text" id="assignmentInput" placeholder="Enter assignment name">
+
+        <label>Given Date 📅 (BS)</label>
+        <select id="givenMonth"></select> <span style="color:white">Month</span>
+        <select id="givenDay"></select> <span style="color:white">Day</span>
+
+        <label>Due Date 📅 (BS)</label>
+        <select id="dueMonth"></select> <span style="color:white">Month</span>
+        <select id="dueDay"></select> <span style="color:white">Day</span>
+
+        <label>Extra Details 📝</label>
+        <textarea id="detailsInput" placeholder="Enter extra details here"></textarea>
+
+        <button class="add" onclick="addAssignment()" style="background:#8e44ad;color:white;">Add Assignment</button>
+    </div>
+
+    <table id="assignmentTable">
+        <thead>
+            <tr>
+                <th>Assignment</th>
+                <th>Given (BS)</th>
+                <th>Due (BS)</th>
+                <th>Status</th>
+                <th>Details</th>
+                <th>Action</th>
+            </tr>
+        </thead>
+        <tbody></tbody>
+    </table>
+    <button onclick="exportAssignments()">💾 Export Assignments</button>
+	<input type="file" id="importFile" onchange="importAssignments(event)" accept=".txt">
+
+</div>
+
+<script>
+// Nepali months
+const nepMonths=['Baisakh','Jestha','Shrawan','Bhadra','Ashwin','Kartik','Poush','Magh','Falgun','Chaitra'];
+const year=2082;
+function populateDropdowns(){
+    const givenM=document.getElementById('givenMonth');
+    const dueM=document.getElementById('dueMonth');
+    const givenD=document.getElementById('givenDay');
+    const dueD=document.getElementById('dueDay');
+    nepMonths.forEach(m=>{givenM.add(new Option(m)); dueM.add(new Option(m));});
+    for(let i=1;i<=31;i++){givenD.add(new Option(i)); dueD.add(new Option(i));}
+}
+populateDropdowns();
+
+// Subject palettes & doodles
+const subjectsData={
+'Constitutional Law': {bg:'linear-gradient(120deg,#6a0dad,#9b59b6)', doodles:['https://www.svgrepo.com/show/26854/scales.svg','https://www.svgrepo.com/show/28220/book.svg','https://www.svgrepo.com/show/51101/pen.svg']},
+'General Law': {bg:'linear-gradient(120deg,#ff4d4d,#ff9999)', doodles:['https://www.svgrepo.com/show/52932/beer.svg','https://www.svgrepo.com/show/19416/cigarette.svg','https://www.svgrepo.com/show/28220/book.svg']},
+'Procedural Law': {bg:'linear-gradient(120deg,#00b894,#55efc4)', doodles:['https://www.svgrepo.com/show/50215/gavel.svg','https://www.svgrepo.com/show/28220/book.svg','https://www.svgrepo.com/show/51101/pen.svg']},
+'Social Studies': {bg:'linear-gradient(120deg,#fdcb6e,#ffeaa7)', doodles:['https://www.svgrepo.com/show/26102/globe.svg','https://www.svgrepo.com/show/51101/pen.svg','https://www.svgrepo.com/show/28220/book.svg']},
+'English': {bg:'linear-gradient(120deg,#74b9ff,#a29bfe)', doodles:['https://www.svgrepo.com/show/27987/quill.svg','https://www.svgrepo.com/show/28220/book.svg','https://www.svgrepo.com/show/51101/pen.svg']},
+'Nepali': {bg:'linear-gradient(120deg,#ff00ff,#ff66cc)', doodles:['https://www.svgrepo.com/show/26444/flag.svg','https://www.svgrepo.com/show/52932/beer.svg','https://www.svgrepo.com/show/28220/book.svg']}
+};
+
+let currentSubject='';
+
+function showSubject(subject){
+    currentSubject=subject;
+    document.getElementById('subjectTitle').innerText=subject;
+    document.body.style.background=subjectsData[subject].bg;
+    renderAssignments();
+    loadDoodles(subject);
+}
+
+// Load doodles
+function loadDoodles(subject){
+    document.querySelectorAll('.doodle').forEach(d=>d.remove());
+    const container=document.getElementById('subjectContainer');
+    (subjectsData[subject].doodles||[]).forEach((url,i)=>{
+        const img=document.createElement('img'); img.src=url; img.className='doodle';
+        img.style.top=(50+i*150)+'px';
+        img.style.left=(50+i*200)+'px';
+        container.appendChild(img);
+    });
+}
+
+// Storage
+function getAssignments(){return JSON.parse(localStorage.getItem(currentSubject)||'[]');}
+function saveAssignments(a){localStorage.setItem(currentSubject,JSON.stringify(a));}
+
+// Add
+function addAssignment(){
+    const name=document.getElementById('assignmentInput').value.trim();
+    const details=document.getElementById('detailsInput').value.trim();
+    const given=document.getElementById('givenMonth').value+' '+document.getElementById('givenDay').value+' '+year;
+    const due=document.getElementById('dueMonth').value+' '+document.getElementById('dueDay').value+' '+year;
+    if(!name){alert('Enter assignment'); return;}
+    const assignments=getAssignments();
+    assignments.push({name,details,given,due,status:'Pending'});
+    saveAssignments(assignments);
+    document.getElementById('assignmentInput').value='';
+    document.getElementById('detailsInput').value='';
+    renderAssignments();
+}
+
+// Approx BS→AD
+function BS2AD(bs){
+    const parts=bs.split(' '); const month=nepMonths.indexOf(parts[0]); const day=parseInt(parts[1]);
+    return new Date(2025,month,day);
+}
+
+// Render
+function renderAssignments(){
+    if(!currentSubject) return;
+    const tbody=document.querySelector('#assignmentTable tbody'); tbody.innerHTML='';
+    const assignments=getAssignments();
+    const today=new Date();
+    assignments.forEach((a,i)=>{
+        let status=a.status;
+        if(status!=='Completed'){
+            const diffDays=Math.ceil((BS2AD(a.due)-today)/(1000*60*60*24));
+            if(diffDays<0) status='Late';
+            else if(diffDays<=2) status='Urgent';
+            else status='Pending';
+        }
+        const tr=document.createElement('tr'); tr.className=status.toLowerCase();
+        tr.innerHTML=`<td>${a.name}</td>
+            <td>${a.given}</td>
+            <td>${a.due}</td>
+            <td>${status}</td>
+            <td><button onclick="alert('${a.details.replace(/'/g,"\\'")}')">View Details</button></td>
+            <td>${status!=='Completed'?`<button onclick="markCompleted(${i})">Complete</button>`:''} 
+            <button onclick="deleteAssignment(${i})">Delete</button></td>`;
+        tbody.appendChild(tr);
+    });
+}
+
+function markCompleted(i){const a=getAssignments(); a[i].status='Completed'; saveAssignments(a); renderAssignments(); showConfetti(); alert('🎉 Congrats! Assignment completed! 🎉');}
+function deleteAssignment(i){const a=getAssignments(); a.splice(i,1); saveAssignments(a); renderAssignments();}
+function showConfetti(){for(let i=0;i<30;i++){const c=document.createElement('div'); c.className='confetti'; c.style.left=Math.random()*window.innerWidth+'px'; c.style.background=`hsl(${Math.random()*360},70%,60%)`; document.body.appendChild(c); setTimeout(()=>c.remove(),1500);}}
+// Export
+function exportAssignments(){
+    if(!currentSubject){alert("Select a subject first!"); return;}
+    const assignments = getAssignments();
+    const blob = new Blob([JSON.stringify(assignments, null, 2)], {type:'text/plain'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = currentSubject.replace(/\s/g,'_')+'_assignments.txt';
+    a.click();
+    URL.revokeObjectURL(url);
+}
+
+// Import
+function importAssignments(event){
+    if(!currentSubject){alert("Select a subject first!"); return;}
+    const file = event.target.files[0];
+    if(!file) return;
+    const reader = new FileReader();
+    reader.onload = function(e){
+        try{
+            const data = JSON.parse(e.target.result);
+            if(Array.isArray(data)){
+                saveAssignments(data);
+                renderAssignments();
+                alert("Assignments imported successfully!");
+            }else{
+                alert("Invalid file format!");
+            }
+        }catch(err){
+            alert("Error reading file!");
+        }
+    };
+    reader.readAsText(file);
+}
+
+</script>
+
+</body>
+</html>
